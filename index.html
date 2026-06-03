@@ -152,41 +152,45 @@
         <button id="clearBatch" class="bg-gray-300 text-black px-4 py-2 rounded mt-2 w-full">清空批量文案</button>
       </div>
 
-      <!-- 用户A配置 -->
-      <div class="border p-3 rounded">
-        <h3 class="font-semibold">用户A(他/她)</h3>
-        <div class="flex flex-col gap-2 mt-2">
-          <label>昵称：<input type="text" id="userAName" value="师傅" class="border p-1 w-full"></label>
-          <div class="flex items-center gap-2">
-            <div id="userAAvatarPreview" class="avatar-container bg-transparent">
-              <img src="" alt="用户A头像" class="avatar-img hidden" id="userAAvatarImg">
+      <!-- 头像与样式设置 -->
+      <details class="border p-3 rounded">
+        <summary class="font-semibold cursor-pointer select-none">头像与样式设置</summary>
+        <div class="flex flex-col gap-3 mt-3">
+          <div class="border p-3 rounded">
+            <h3 class="font-semibold">用户A(他/她)</h3>
+            <div class="flex flex-col gap-2 mt-2">
+              <label>昵称：<input type="text" id="userAName" value="师傅" class="border p-1 w-full"></label>
+              <div class="flex items-center gap-2">
+                <div id="userAAvatarPreview" class="avatar-container bg-transparent">
+                  <img src="" alt="用户A头像" class="avatar-img hidden" id="userAAvatarImg">
+                </div>
+                <input type="file" id="userAAvatarUpload" accept="image/*" class="hidden">
+                <button id="userAAvatarBtn" class="bg-blue-500 text-white px-2 py-1 rounded text-sm">上传头像</button>
+              </div>
+              <label>或输入头像URL：<input type="text" id="userAAvatarUrl" class="border p-1 w-full" placeholder="输入图片链接"></label>
+              <label>气泡颜色：<input type="color" id="userABg" value="#FFFFFF" class="w-8 h-8 p-0 border-0"></label>
+              <label>文字颜色：<input type="color" id="userATextColor" value="#000000" class="w-8 h-8 p-0 border-0"></label>
             </div>
-            <input type="file" id="userAAvatarUpload" accept="image/*" class="hidden">
-            <button id="userAAvatarBtn" class="bg-blue-500 text-white px-2 py-1 rounded text-sm">上传头像</button>
           </div>
-          <label>或输入头像URL：<input type="text" id="userAAvatarUrl" class="border p-1 w-full" placeholder="输入图片链接"></label>
-          <label>气泡颜色：<input type="color" id="userABg" value="#FFFFFF" class="w-8 h-8 p-0 border-0"></label>
-          <label>文字颜色：<input type="color" id="userATextColor" value="#000000" class="w-8 h-8 p-0 border-0"></label>
-        </div>
-      </div>
 
-      <!-- 用户B配置 -->
-      <div class="border p-3 rounded">
-        <h3 class="font-semibold">用户B(你)</h3>
-        <div class="flex flex-col gap-2 mt-2">
-          <label>昵称：<input type="text" id="userBName" value="你" class="border p-1 w-full"></label>
-          <div class="flex items-center gap-2">
-            <div id="userBAvatarPreview" class="avatar-container bg-transparent">
-              <img src="" alt="用户B头像" class="avatar-img hidden" id="userBAvatarImg">
+          <div class="border p-3 rounded">
+            <h3 class="font-semibold">用户B(你)</h3>
+            <div class="flex flex-col gap-2 mt-2">
+              <label>昵称：<input type="text" id="userBName" value="你" class="border p-1 w-full"></label>
+              <div class="flex items-center gap-2">
+                <div id="userBAvatarPreview" class="avatar-container bg-transparent">
+                  <img src="" alt="用户B头像" class="avatar-img hidden" id="userBAvatarImg">
+                </div>
+                <input type="file" id="userBAvatarUpload" accept="image/*" class="hidden">
+                <button id="userBAvatarBtn" class="bg-blue-500 text-white px-2 py-1 rounded text-sm">上传头像</button>
+              </div>
+              <label>或输入头像URL：<input type="text" id="userBAvatarUrl" class="border p-1 w-full" placeholder="输入图片链接"></label>
+              <label>气泡颜色：<input type="color" id="userBBg" value="#52D166" class="w-8 h-8 p-0 border-0"></label>
+              <label>文字颜色：<input type="color" id="userBTextColor" value="#000000" class="w-8 h-8 p-0 border-0"></label>
             </div>
-            <input type="file" id="userBAvatarUpload" accept="image/*" class="hidden">
-            <button id="userBAvatarBtn" class="bg-blue-500 text-white px-2 py-1 rounded text-sm">上传头像</button>
           </div>
-          <label>或输入头像URL：<input type="text" id="userBAvatarUrl" class="border p-1 w-full" placeholder="输入图片链接"></label>
-          <label>气泡颜色：<input type="color" id="userBBg" value="#52D166" class="w-8 h-8 p-0 border-0"></label>
-          <label>文字颜色：<input type="color" id="userBTextColor" value="#000000" class="w-8 h-8 p-0 border-0"></label>
         </div>
-      </div>
+      </details>
 
       <!-- 输出设置 -->
       <div class="border p-3 rounded">
