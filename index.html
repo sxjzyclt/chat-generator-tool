@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>聊天生成工具</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Noto Sans SC', sans-serif !important;
+      font-weight: 700 !important;
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* 头像容器 */
+    .avatar-container {
+      position: relative;
+      overflow: hidden;
+      border-radius: 50%;
+      width: 108px !important;
+      height: 108px !important;
+      flex-shrink: 0;
+      background: transparent !important;
+    }
+
+    .avatar-img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover;
+      transform: none !important;
+    }
+
+    #userAAvatarPreview, #userBAvatarPreview {
+      width: 54px !important;
+      height: 54px !important;
+    }
+
+    /* 删除按钮 */
+    .delete-btn {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ff4444;
+      color: white;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    /* 消息项布局 */
+    .msg-item {
+      position: relative;
+      margin-bottom: 30px !important;
+      padding: 0 !important;
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      clear: both !important;
+    }
+
+    .msg-item.justify-end {
+      justify-content: flex-end !important;
+    }
+
+    /* 头像与气泡间距 */
+    .userA-avatar + .userA-bubble {
+      margin-left: 50px !important;
+    }
+
+    .userB-bubble + .userB-avatar {
+      margin-left: 50px !important;
+    }
+
+    /* 气泡核心样式 + 三角伪元素基础 */
+    .chat-bubble {
+      max-width: 65% !important;
+      padding: 2px 20px 28px 20px !important;
+      border-radius: 18px;
+      line-height: 1.5 !important;
+      display: block !important;
+      min-height: 70px !important;
+      height: auto !important;
+      vertical-align: top !important;
+      box-sizing: border-box !important;
+      position: relative !important; /* 必须：三角伪元素定位 */
+    }
+
+    /* 文字容器 */
+    .chat-bubble > div {
+      width: 100%;
+      line-height: inherit;
+      margin-top: 0 !important;
+      display: block;
+    }
+
+    /* 预览区 */
+    #previewArea {
+      min-width: 600px !important;
+      width: 100% !important;
+      padding: 20px !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+    }
+
+    /* 导出克隆容器 */
+    .export-clone {
+      min-width: 600px !important;
+      max-width: 800px !important;
+      width: auto !important;
+      background: transparent !important;
+      padding: 20px !important;
+      margin: 0 auto !important;
+      display: block !important;
+      overflow: hidden !important;
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+
+    .export-clone::-webkit-scrollbar {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-r from-blue-500 to-purple-600 flex justify-center items-start min-h-screen p-4">
+  <div class="w-full max-w-6xl flex gap-4 bg-white rounded-lg shadow-lg p-4">
+    <!-- 左侧配置区 -->
+    <div class="w-1/3 flex flex-col gap-4">
+      <h2 class="text-lg font-bold">聊天生成工具</h2>
+
+      <!-- 批量导入文案 -->
+      <div class="border p-3 rounded">
+        <h3 class="font-semibold">批量导入文案</h3>
+        <textarea id="batchContent" class="w-full border p-1 mt-2 h-40" placeholder="左/A/甲/男/a：师傅，你以前跑过滴滴吧？&#10;右/B/乙/女/b：是啊，好久没跑了，还能回去不？"></textarea>
+        <button id="formatBatch" class="bg-purple-500 text-white px-4 py-2 rounded mt-2 w-full">自动分行</button>
+        <button id="importBatch" class="bg-blue-500 text-white px-4 py-2 rounded mt-2 w-full">批量导入到预览</button>
+        <button id="clearBatch" class="bg-gray-300 text-black px-4 py-2 rounded mt-2 w-full">清空批量文案</button>
+      </div>
+
+      <!-- 用户A配置 -->
+      <div class="border p-3 rounded">
+        <h3 class="font-semibold">用户A(他/她)</h3>
+        <div class="flex flex-col gap-2 mt-2">
+          <label>昵称：<input type="text" id="userAName" value="师傅" class="border p-1 w-full"></label>
+          <div class="flex items-center gap-2">
+            <div id="userAAvatarPreview" class="avatar-container bg-transparent">
+              <img src="" alt="用户A头像" class="avatar-img hidden" id="userAAvatarImg">
+            </div>
+            <input type="file" id="userAAvatarUpload" accept="image/*" class="hidden">
+            <button id="userAAvatarBtn" class="bg-blue-500 text-white px-2 py-1 rounded text-sm">上传头像</button>
+          </div>
+          <label>或输入头像URL：<input type="text" id="userAAvatarUrl" class="border p-1 w-full" placeholder="输入图片链接"></label>
+          <label>气泡颜色：<input type="color" id="userABg" value="#FFFFFF" class="w-8 h-8 p-0 border-0"></label>
+          <label>文字颜色：<input type="color" id="userATextColor" value="#000000" class="w-8 h-8 p-0 border-0"></label>
+        </div>
+      </div>
+
+      <!-- 用户B配置 -->
+      <div class="border p-3 rounded">
+        <h3 class="font-semibold">用户B(你)</h3>
+        <div class="flex flex-col gap-2 mt-2">
+          <label>昵称：<input type="text" id="userBName" value="你" class="border p-1 w-full"></label>
+          <div class="flex items-center gap-2">
+            <div id="userBAvatarPreview" class="avatar-container bg-transparent">
+              <img src="" alt="用户B头像" class="avatar-img hidden" id="userBAvatarImg">
+            </div>
+            <input type="file" id="userBAvatarUpload" accept="image/*" class="hidden">
+            <button id="userBAvatarBtn" class="bg-blue-500 text-white px-2 py-1 rounded text-sm">上传头像</button>
+          </div>
+          <label>或输入头像URL：<input type="text" id="userBAvatarUrl" class="border p-1 w-full" placeholder="输入图片链接"></label>
+          <label>气泡颜色：<input type="color" id="userBBg" value="#52D166" class="w-8 h-8 p-0 border-0"></label>
+          <label>文字颜色：<input type="color" id="userBTextColor" value="#000000" class="w-8 h-8 p-0 border-0"></label>
+        </div>
+      </div>
+
+      <!-- 输出设置 -->
+      <div class="border p-3 rounded">
+        <h3 class="font-semibold">字体大小调节：</h3>
+        <div class="flex gap-2 mt-2">
+          <button class="fontSizeBtn px-2 py-1 border" data-size="21">小</button>
+          <button class="fontSizeBtn px-2 py-1 border" data-size="26">中</button>
+          <button class="fontSizeBtn px-2 py-1 border" data-size="31">大</button>
+          <button class="fontSizeBtn px-2 py-1 border bg-gray-300" data-size="36">特大</button>
+        </div>
+
+        <button id="exportPNG" class="bg-green-500 text-white px-4 py-2 rounded mt-4 w-full">导出为透明PNG图片</button>
+        <p class="text-xs text-gray-500 mt-1">导出的图片背景是透明的，可根据需要自行设计</p>
+      </div>
+    </div>
+
+    <!-- 右侧预览与单条添加区 -->
+    <div class="w-2/3 flex flex-col gap-4">
+      <div class="bg-[#F5F5F5] rounded-lg p-8 overflow-y-auto h-[90vh]" id="previewArea">
+        <!-- 对话会动态插入这里 -->
+      </div>
+
+      <div class="border p-3 rounded bg-white">
+        <h3 class="font-semibold">添加对话</h3>
+        <div class="grid grid-cols-[140px_1fr] gap-2 mt-2">
+          <select id="msgSender" class="border p-1">
+            <option value="A">用户A说</option>
+            <option value="B">用户B说</option>
+          </select>
+          <textarea id="msgContent" class="border p-1 h-20" placeholder="输入单条对话内容..."></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <button id="addMsg" class="bg-green-500 text-white px-4 py-2 rounded w-full">+ 添加到对话</button>
+          <button id="clearMsg" class="bg-gray-300 text-black px-4 py-2 rounded w-full">清空对话</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+  <script>
+    let messages = [];
+    let fontSize = 36;
+    let userAAvatar = '';
+    let userBAvatar = '';
+    const AVATAR_SIZE = 320;
+    const STORAGE_KEYS = {
+      userAAvatar: 'chatToolV2_userAAvatar',
+      userBAvatar: 'chatToolV2_userBAvatar'
+    };
+
+    function setAvatarPreview(user, avatarData) {
+      const img = document.getElementById(user === 'A' ? 'userAAvatarImg' : 'userBAvatarImg');
+      if (avatarData) {
+        img.src = avatarData;
+        img.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+      }
+    }
+
+    function saveAvatar(user, avatarData) {
+      const key = user === 'A' ? STORAGE_KEYS.userAAvatar : STORAGE_KEYS.userBAvatar;
+      if (avatarData) {
+        localStorage.setItem(key, avatarData);
+      } else {
+        localStorage.removeItem(key);
+      }
+    }
+
+    function loadSavedAvatars() {
+      userAAvatar = localStorage.getItem(STORAGE_KEYS.userAAvatar) || '';
+      userBAvatar = localStorage.getItem(STORAGE_KEYS.userBAvatar) || '';
+      setAvatarPreview('A', userAAvatar);
+      setAvatarPreview('B', userBAvatar);
+    }
+
+    function parseSenderLabel(label) {
+      const normalized = label.trim();
+      if (['A', 'a', '左', '甲', '男'].includes(normalized)) return 'A';
+      if (['B', 'b', '右', '乙', '女'].includes(normalized)) return 'B';
+      return '';
+    }
+
+    function splitBatchDialogues(rawText) {
+      const text = rawText.replace(/\r\n?/g, '\n').trim();
+      if (!text) return [];
+
+      const markerPattern = /([ABab左右甲乙男女])\s*[：:]/g;
+      const markers = [];
+      let match;
+      while ((match = markerPattern.exec(text)) !== null) {
+        const beforeMarker = text[match.index - 1] || '';
+        if (/[A-Za-z0-9]/.test(beforeMarker)) continue;
+        markers.push({
+          label: match[1],
+          markerStart: match.index,
+          contentStart: markerPattern.lastIndex
+        });
+      }
+
+      return markers
+        .map((marker, index) => {
+          const nextMarkerStart = markers[index + 1] ? markers[index + 1].markerStart : text.length;
+          const sender = parseSenderLabel(marker.label);
+          const content = text.slice(marker.contentStart, nextMarkerStart).trim();
+          if (!sender || !content) return null;
+          return { label: marker.label, sender, content };
+        })
+        .filter(Boolean);
+    }
+
+    function formatBatchContent(rawText) {
+      return splitBatchDialogues(rawText)
+        .map(item => `${item.label}：${item.content}`)
+        .join('\n');
+    }
+
+    // 图片处理
+    function handleImageRatio(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const size = Math.min(img.width, img.height);
+          canvas.width = AVATAR_SIZE;
+          canvas.height = AVATAR_SIZE;
+          const ctx = canvas.getContext('2d');
+          const x = (img.width - size) / 2;
+          const y = (img.height - size) / 2;
+          ctx.drawImage(img, x, y, size, size, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+          callback(canvas.toDataURL('image/png', 0.95));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 渲染对话 - 三角颜色与气泡完全一致
+    function renderMessages() {
+      const preview = document.getElementById('previewArea');
+      preview.innerHTML = '';
+      const userABg = document.getElementById('userABg').value;
+      const userBBg = document.getElementById('userBBg').value;
+      const userATextColor = document.getElementById('userATextColor').value;
+      const userBTextColor = document.getElementById('userBTextColor').value;
+
+      messages.forEach((msg, index) => {
+        // 消息项容器
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `msg-item ${msg.sender === 'A' ? '' : 'justify-end'}`;
+        msgDiv.style.cssText = `
+          position: relative;
+          margin-bottom: 30px !important;
+          padding: 0 !important;
+          width: 100% !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: ${msg.sender === 'A' ? 'flex-start' : 'flex-end'} !important;
+          clear: both !important;
+        `;
+
+        // 删除按钮
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.innerHTML = '×';
+        deleteBtn.onclick = () => deleteMessage(index);
+        msgDiv.appendChild(deleteBtn);
+
+        // 头像
+        const avatar = document.createElement('div');
+        avatar.className = `avatar-container ${msg.sender === 'A' ? 'userA-avatar' : 'userB-avatar'}`;
+        avatar.style.cssText = `
+          position: relative;
+          overflow: hidden;
+          border-radius: 50%;
+          width: 108px !important;
+          height: 108px !important;
+          flex-shrink: 0;
+          background: transparent !important;
+        `;
+
+        const avatarImg = document.createElement('img');
+        avatarImg.className = 'avatar-img';
+        avatarImg.src = msg.sender === 'A' ? userAAvatar : userBAvatar;
+        avatarImg.style.cssText = `
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: cover;
+          display: ${avatarImg.src ? 'block' : 'none'} !important;
+        `;
+        avatar.appendChild(avatarImg);
+
+        // 气泡 - 核心：三角颜色与气泡完全一致
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble ${msg.sender === 'A' ? 'userA-bubble' : 'userB-bubble'}`;
+        const bubbleColor = msg.sender === 'A' ? userABg : userBBg;
+        
+        // 气泡基础样式
+        bubble.style.cssText = `
+          max-width: 65% !important;
+          padding: 2px 20px 28px 20px !important;
+          border-radius: 18px;
+          line-height: 1.5 !important;
+          display: block !important;
+          min-height: 70px !important;
+          height: auto !important;
+          vertical-align: top !important;
+          background-color: ${bubbleColor} !important;
+          color: ${msg.sender === 'A' ? userATextColor : userBTextColor} !important;
+          font-size: ${fontSize}px !important;
+          box-sizing: border-box !important;
+          position: relative !important;
+        `;
+
+        // 动态创建三角伪元素（确保颜色完全一致）
+        const triangle = document.createElement('span');
+        if (msg.sender === 'A') {
+          // 用户A：左侧三角
+          triangle.style.cssText = `
+            content: '' !important;
+            position: absolute !important;
+            left: -12px !important;
+            top: 20px !important;
+            width: 0 !important;
+            height: 0 !important;
+            border: 12px solid transparent !important;
+            border-right-color: ${bubbleColor} !important;
+            border-left: 0 !important;
+            z-index: 1 !important;
+          `;
+        } else {
+          // 用户B：右侧三角
+          triangle.style.cssText = `
+            content: '' !important;
+            position: absolute !important;
+            right: -12px !important;
+            top: 20px !important;
+            width: 0 !important;
+            height: 0 !important;
+            border: 12px solid transparent !important;
+            border-left-color: ${bubbleColor} !important;
+            border-right: 0 !important;
+            z-index: 1 !important;
+          `;
+        }
+        bubble.appendChild(triangle);
+
+        // 文字容器（放在三角上层）
+        const textDiv = document.createElement('div');
+        textDiv.innerText = msg.content;
+        textDiv.style.cssText = `
+          width: 100%;
+          line-height: inherit;
+          margin-top: 0 !important;
+          display: block;
+          position: relative !important;
+          z-index: 2 !important;
+        `;
+        bubble.appendChild(textDiv);
+
+        // 组装
+        if (msg.sender === 'A') {
+          msgDiv.appendChild(avatar);
+          msgDiv.appendChild(bubble);
+        } else {
+          msgDiv.appendChild(bubble);
+          msgDiv.appendChild(avatar);
+        }
+        preview.appendChild(msgDiv);
+      });
+    }
+
+    // 删除消息
+    function deleteMessage(index) {
+      if (confirm('确定要删除这条消息吗？')) {
+        messages.splice(index, 1);
+        renderMessages();
+      }
+    }
+
+    // 添加对话
+    document.getElementById('addMsg').addEventListener('click', function() {
+      const sender = document.getElementById('msgSender').value;
+      const content = document.getElementById('msgContent').value.trim();
+      if (content) {
+        messages.push({ sender, content });
+        document.getElementById('msgContent').value = '';
+        renderMessages();
+      } else {
+        alert('请输入对话内容！');
+      }
+    });
+
+    // 自动分行批量文案
+    document.getElementById('formatBatch').addEventListener('click', function() {
+      const batchInput = document.getElementById('batchContent');
+      const formattedText = formatBatchContent(batchInput.value);
+      if (formattedText) {
+        batchInput.value = formattedText;
+      } else {
+        alert('没有识别到 A/B、左/右、甲/乙、男/女 开头的聊天内容！');
+      }
+    });
+
+    // 批量导入角色标记格式文案
+    document.getElementById('importBatch').addEventListener('click', function() {
+      const rawText = document.getElementById('batchContent').value;
+      const parsedMessages = splitBatchDialogues(rawText)
+        .map(item => ({ sender: item.sender, content: item.content }));
+
+      if (parsedMessages.length) {
+        messages = parsedMessages;
+        renderMessages();
+      } else {
+        alert('没有识别到 A/B、左/右、甲/乙、男/女 开头的聊天内容！');
+      }
+    });
+
+    // 清空批量导入输入框
+    document.getElementById('clearBatch').addEventListener('click', function() {
+      document.getElementById('batchContent').value = '';
+    });
+
+    // 清空对话
+    document.getElementById('clearMsg').addEventListener('click', function() {
+      if (confirm('确定要清空所有对话吗？')) {
+        messages = [];
+        renderMessages();
+      }
+    });
+
+    // 头像上传 - 用户A
+    document.getElementById('userAAvatarBtn').addEventListener('click', () => {
+      document.getElementById('userAAvatarUpload').click();
+    });
+    document.getElementById('userAAvatarUpload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        handleImageRatio(file, (base64) => {
+          userAAvatar = base64;
+          setAvatarPreview('A', base64);
+          saveAvatar('A', base64);
+          document.getElementById('userAAvatarUrl').value = '';
+          renderMessages();
+        });
+      }
+    });
+
+    // 头像URL - 用户A
+    document.getElementById('userAAvatarUrl').addEventListener('input', (e) => {
+      const url = e.target.value.trim();
+      if (url) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const size = Math.min(img.width, img.height);
+          canvas.width = AVATAR_SIZE;
+          canvas.height = AVATAR_SIZE;
+          const ctx = canvas.getContext('2d');
+          const x = (img.width - size) / 2;
+          const y = (img.height - size) / 2;
+          ctx.drawImage(img, x, y, size, size, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+          userAAvatar = canvas.toDataURL('image/png', 0.95);
+          setAvatarPreview('A', userAAvatar);
+          saveAvatar('A', userAAvatar);
+          document.getElementById('userAAvatarUpload').value = '';
+          renderMessages();
+        };
+        img.src = url;
+      } else {
+        userAAvatar = '';
+        setAvatarPreview('A', '');
+        saveAvatar('A', '');
+        renderMessages();
+      }
+    });
+
+    // 头像上传 - 用户B
+    document.getElementById('userBAvatarBtn').addEventListener('click', () => {
+      document.getElementById('userBAvatarUpload').click();
+    });
+    document.getElementById('userBAvatarUpload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        handleImageRatio(file, (base64) => {
+          userBAvatar = base64;
+          setAvatarPreview('B', base64);
+          saveAvatar('B', base64);
+          document.getElementById('userBAvatarUrl').value = '';
+          renderMessages();
+        });
+      }
+    });
+
+    // 头像URL - 用户B
+    document.getElementById('userBAvatarUrl').addEventListener('input', (e) => {
+      const url = e.target.value.trim();
+      if (url) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const size = Math.min(img.width, img.height);
+          canvas.width = AVATAR_SIZE;
+          canvas.height = AVATAR_SIZE;
+          const ctx = canvas.getContext('2d');
+          const x = (img.width - size) / 2;
+          const y = (img.height - size) / 2;
+          ctx.drawImage(img, x, y, size, size, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+          userBAvatar = canvas.toDataURL('image/png', 0.95);
+          setAvatarPreview('B', userBAvatar);
+          saveAvatar('B', userBAvatar);
+          document.getElementById('userBAvatarUpload').value = '';
+          renderMessages();
+        };
+        img.src = url;
+      } else {
+        userBAvatar = '';
+        setAvatarPreview('B', '');
+        saveAvatar('B', '');
+        renderMessages();
+      }
+    });
+
+    // 文字颜色监听
+    document.getElementById('userATextColor').addEventListener('input', renderMessages);
+    document.getElementById('userBTextColor').addEventListener('input', renderMessages);
+
+    // 字体大小调节
+    document.querySelectorAll('.fontSizeBtn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fontSizeBtn').forEach(b => b.classList.remove('bg-gray-300'));
+        btn.classList.add('bg-gray-300');
+        fontSize = parseInt(btn.dataset.size);
+        renderMessages();
+      });
+    });
+
+    // 导出PNG - 确保三角颜色正常导出
+    document.getElementById('exportPNG').addEventListener('click', async () => {
+      const previewArea = document.getElementById('previewArea');
+      
+      // 创建克隆容器
+      const clone = document.createElement('div');
+      clone.style.cssText = `
+        min-width: ${previewArea.offsetWidth}px !important;
+        max-width: ${previewArea.offsetWidth}px !important;
+        width: ${previewArea.offsetWidth}px !important;
+        height: ${previewArea.scrollHeight}px !important;
+        background: transparent !important;
+        padding: 20px !important;
+        margin: 0 auto !important;
+        display: block !important;
+        overflow: hidden !important;
+        position: absolute;
+        top: -9999px;
+        left: -9999px;
+      `;
+
+      // 复制内容并移除删除按钮
+      clone.innerHTML = previewArea.innerHTML;
+      clone.querySelectorAll('.delete-btn').forEach(btn => btn.remove());
+      document.body.appendChild(clone);
+
+      // 等待样式生效
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      // 导出截图
+      const canvas = await html2canvas(clone, {
+        backgroundColor: null,
+        scale: 2,
+        useCORS: true,
+        width: clone.offsetWidth,
+        height: clone.offsetHeight,
+        windowWidth: clone.offsetWidth,
+        windowHeight: clone.offsetHeight,
+        scrollX: 0,
+        scrollY: 0,
+        logging: false,
+        allowTaint: true,
+        useForeignObjectRendering: false
+      });
+
+      // 清理并下载
+      document.body.removeChild(clone);
+      const link = document.createElement('a');
+      link.download = `聊天记录_${new Date().getTime()}.png`;
+      link.href = canvas.toDataURL('image/png', 0.95);
+      link.click();
+    });
+
+    // 初始化
+    loadSavedAvatars();
+    renderMessages();
+  </script>
+</body>
+</html>
